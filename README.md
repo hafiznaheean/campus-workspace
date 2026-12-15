@@ -1,120 +1,194 @@
-# Secure Portal — C1, C2, C3 and C4
+# Campus Workspace
 
-This extends the original Week 14 Secure Login Portal. It retains Firebase Authentication, Google sign-in, email/password registration and login, authentication-state handling, private routes and the dashboard. It adds one Firestore collection and deployment configuration.
+A lightweight online workspace for university students. Students register and sign in with an institutional `@ac.bd` email address, verify it, and keep personal notes in a private workspace.
 
-## Included features
+Built for **CSE-2340 Software Development I**, International Islamic University Chittagong (Mini Project 5-6).
 
-### C1 / C2 — Authentication
-- Firebase project and SDK setup
-- Email/password registration and login
-- Google sign-in
-- `onAuthStateChanged()` authentication state
-- Protected dashboard route
-- Sign out
+- **Live site:** https://campus-workspace-hafiz.web.app/
+- **GitHub:** https://github.com/hafiznaheean/campus-workspace
 
-### Institutional email restriction
-- Registration and email/password login accept only email addresses ending in `.ac.bd`.
-- Registration sends an email-verification link. The user must verify the address before logging in.
-- Google sign-in is also checked after the Google popup; non-`.ac.bd` or unverified accounts are signed out.
-- Restored Firebase sessions are checked as well.
-- Firestore rules independently require a verified `.ac.bd` email address.
-- Examples accepted: `student@iiuc.ac.bd`, `teacher@university.ac.bd`.
-- Examples rejected: `student@gmail.com`, `name@iiuc.edu`, `name@ac-bd.com`.
+## Features
 
-This is an application-level domain allowlist, not proof that the person is a current student or employee. If the institution needs stronger identity assurance, use verified institutional email addresses and an approved account-provisioning process.
+- Landing page with sign-in and registration links
+- Email/password registration and login, restricted to `@ac.bd` addresses (including subdomains such as `student@iiuc.ac.bd`)
+- Email verification message sent at registration; unverified users cannot sign in
+- Optional Google sign-in with the same domain and verified-email checks
+- Persistent sign-in: refreshing the browser does not sign out a valid user
+- Protected routes (`/dashboard`, `/notes`) that redirect unauthenticated users to `/login`
+- Private dashboard with a welcome message and an overview of the user's notes
+- My Notes page: add, view, edit and delete personal notes
+- Navigation with the active page highlighted, the signed-in email and a sign-out button
+- Responsive layout for mobile and desktop
+- Firestore Security Rules enforcing authentication, verified email, `@ac.bd` domain and ownership
 
-## C3 — Firestore
-The project uses exactly one collection: `notes`.
+## Tech Stack
 
-Each note document contains:
-```js
-{
-  title: "My first note",
-  content: "Learning Firestore",
-  userId: "Firebase Auth UID",
-  createdAt: serverTimestamp()
-}
+- Vite + React 19 (JavaScript, `.jsx`)
+- react-router-dom 7
+- Tailwind CSS 4
+- ShadCN/ui (Button, Card, Input, Label, Alert, plus a hand-made Textarea)
+- Firebase 12 (Authentication + Cloud Firestore)
+- Firebase Hosting
+
+## Routes
+
+| Path | Access | Page |
+| --- | --- | --- |
+| `/` | Public | Landing page |
+| `/login` | Public | Login |
+| `/register` | Public | Registration |
+| `/dashboard` | Protected | Workspace overview |
+| `/notes` | Protected | Notes management |
+| `*` | Public | Not-found page |
+
+## Installation
+
+Requirements: Node.js 20 or newer, npm, and a Firebase project.
+
+```
+git clone https://github.com/hafiznaheean/campus-workspace.git
+cd campus-workspace
+npm install
 ```
 
-Firestore operations used:
-- `addDoc()` — create
-- `getDocs()` — read
-- `updateDoc()` — update
-- `deleteDoc()` — delete
-- `query()` and `where()` — retrieve only the signed-in user's notes
+Create your `.env` file (see the next section), then start the development server:
 
-A starter `firestore.rules` file is included. It checks authentication, the `.ac.bd` email domain and document ownership. Publish these rules in Firebase Console → Firestore Database → Rules.
-
-## 1. Setup
-
-1. Extract the ZIP.
-2. Copy `.env.example` to `.env`.
-3. Fill in your Firebase Web App configuration values.
-4. Run:
-
-```bash
-npm install
+```
 npm run dev
 ```
 
-The original uploaded ZIP contained a `.env` file. For configuration safety, this extended ZIP does not redistribute it. Copy your own existing `.env` into the extracted folder, or recreate it using `.env.example`.
+Open the local address printed in the terminal (usually http://localhost:5173).
 
-## 2. Firebase Console configuration
+To create a production build:
 
-1. Authentication → Sign-in method → enable Email/Password.
-2. Enable Google if you want to retain Google sign-in.
-3. Firestore Database → Create database.
-4. Open Rules, paste `firestore.rules`, and Publish.
-5. In Authentication → Templates, review the email address verification template and sender details.
-6. Add the deployed site domain to Authentication → Settings → Authorized domains.
-
-Do not use open test-mode rules for a deployed application.
-
-## 3. Deploy with Firebase Hosting
-
-Install the Firebase CLI if it is not already installed:
-
-```bash
-npm install -g firebase-tools
-firebase login
 ```
-
-Build the Vite project:
-
-```bash
 npm run build
 ```
 
-Deploy:
+## Environment Variables
 
-```bash
-firebase init hosting
-firebase deploy --only hosting
+Firebase web configuration is read from environment variables, so no secrets are stored in the code. The real `.env` file is excluded from Git (it is listed in `.gitignore`).
+
+1. Copy the example file:
+
+   ```
+   copy .env.example .env
+   ```
+
+2. Open `.env` and replace each placeholder with the values from your Firebase project (Firebase Console > Project settings > General > Your apps > Web app):
+
+```
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project_id.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
 ```
 
-During `firebase init hosting`:
-- Select the existing Firebase project.
-- Set the public directory to `dist`.
-- Configure as a single-page app: Yes.
-- If asked to overwrite `index.html`, choose No.
+Vite only exposes variables that start with `VITE_`. Never commit the real `.env` file.
 
-A `firebase.json` with the SPA rewrite is included. If Hosting is already initialized for the same project, you can deploy directly with `firebase deploy --only hosting`.
+## Firebase Configuration
 
-## 4. C4 evaluation checklist
+1. Create a project in the [Firebase Console](https://console.firebase.google.com).
+2. Add a **Web app** and copy its configuration values into `.env`.
+3. **Authentication > Sign-in method:** enable **Email/Password**. Optionally enable **Google**.
+4. **Authentication > Settings > Authorized domains:** make sure your deployed domain (`campus-workspace-hafiz.web.app`) is listed. `localhost` is allowed by default for development.
+5. **Firestore Database:** create a database, then publish the security rules below (Firestore Database > Rules > Publish).
 
-- Register with a valid `.ac.bd` address.
-- Attempt registration with a Gmail address and confirm it is rejected.
-- Log in with the institutional account.
-- Refresh and confirm the session is restored.
-- Open `/dashboard` while logged out and confirm redirection to `/login`.
-- Add a note and verify it appears in Firestore → Data → `notes`.
-- Edit and delete the note.
-- Log out and confirm the dashboard is protected.
-- Deploy the app and test the deployed URL.
+### Firestore Data Model
 
-## Configuration safety
+One collection only: `notes`.
 
-- `.env` is excluded by `.gitignore`; do not commit it.
-- Vite `VITE_` variables are bundled into browser code. Firebase Web configuration is not a server-side secret.
-- Never place Firebase Admin SDK service-account keys in this React app.
-- Firestore Security Rules enforce database access. Client-side checks alone are not a security boundary.
+| Field | Type |
+| --- | --- |
+| `title` | String |
+| `content` | String |
+| `userId` | String (Firebase Authentication UID) |
+| `createdAt` | Timestamp |
+
+## Firestore Security Rules
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /notes/{noteId} {
+      function isInstitutionalUser() {
+        return request.auth != null
+          && request.auth.token.email_verified == true
+          && request.auth.token.email.matches('.*@([A-Za-z0-9-]+\\.)*ac\\.bd$');
+      }
+      allow read, delete: if isInstitutionalUser() && resource.data.userId == request.auth.uid;
+      allow create: if isInstitutionalUser()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['title','content','userId','createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.content is string
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isInstitutionalUser()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['title','content','userId','createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.content is string;
+    }
+  }
+}
+```
+
+What the rules enforce:
+
+- The user must be signed in, with a verified email ending in `@ac.bd` (subdomains allowed).
+- A user can only read, update or delete notes whose `userId` matches their own UID.
+- New notes must carry the user's own UID, contain only the four expected fields, and have the correct types.
+- All other collections are denied by default.
+
+## Deployment (Firebase Hosting)
+
+The app is deployed as a single-page app, so direct visits and refreshes on `/login`, `/notes` and other routes work without a 404.
+
+1. Install the Firebase CLI and sign in:
+
+   ```
+   npm install -g firebase-tools
+   firebase login
+   ```
+
+2. Initialize hosting in the project folder:
+
+   ```
+   firebase init hosting
+   ```
+
+   - Use an existing project and select your Firebase project
+   - Public directory: `dist`
+   - Configure as a single-page app (rewrite all URLs to `/index.html`): **Yes**
+   - Set up automatic builds with GitHub: **No**
+
+   The generated `firebase.json` contains:
+
+   ```json
+   {
+     "hosting": {
+       "public": "dist",
+       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+       "rewrites": [{ "source": "**", "destination": "/index.html" }]
+     }
+   }
+   ```
+
+3. Build and deploy:
+
+   ```
+   npm run build
+   firebase deploy --only hosting
+   ```
+
+4. Add the deployed domain to **Firebase Authentication > Settings > Authorized domains** if it is not already listed.
+
+## Security Notes
+
+- Passwords and authentication tokens are never stored in Firestore or `localStorage`; Firebase Authentication manages sessions.
+- The real `.env` file is excluded from Git and from the submitted ZIP. Only `.env.example` with placeholders is committed.
+- Email-domain validation is applied in the interface and reinforced by the Firestore Security Rules.
